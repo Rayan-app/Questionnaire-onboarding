@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Scale Session — Questionnaire</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --accent: #c8f135;
+    --accent-dim: rgba(200,241,53,0.12);
+    --text: #f0f0f0;
+    --muted: #777;
+    --muted2: #555;
+    --danger: #ff5a5a;
+    --success: #c8f135;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── ADMIN PANEL ── */
+  #admin-panel {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: #0a0a0a;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  #admin-panel label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  #webhook-input {
+    flex: 1;
+    min-width: 260px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #webhook-input:focus { border-color: var(--accent); }
+  #webhook-input::placeholder { color: var(--muted2); }
+
+  #save-webhook {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+  #save-webhook:hover { opacity: 0.85; }
+
+  #webhook-status {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  #webhook-status.ok { color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .page-wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 100px 24px 80px;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    margin-bottom: 56px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(200,241,53,0.25);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .hero-tag span.dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .hero p {
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.7;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 20px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meta-chip svg { opacity: 0.5; }
+
+  /* ── PROGRESS ── */
+  .progress-bar-wrap {
+    position: sticky;
+    top: 49px;
+    z-index: 50;
+    background: var(--bg);
+    padding: 12px 0 0;
+    margin-bottom: 32px;
+  }
+
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    margin-bottom: 48px;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.5s forwards;
+  }
+
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.15s; }
+  .section:nth-child(4) { animation-delay: 0.2s; }
+  .section:nth-child(5) { animation-delay: 0.25s; }
+  .section:nth-child(6) { animation-delay: 0.3s; }
+  .section:nth-child(7) { animation-delay: 0.35s; }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  /* ── FIELDS ── */
+  .field { margin-bottom: 20px; }
+
+  .field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .field .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="email"],
+  .field textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    resize: vertical;
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+
+  .field textarea { min-height: 80px; line-height: 1.6; }
+
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--muted2); }
+
+  /* ── RADIO / CHECK ── */
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+
+  .option-item:hover {
+    border-color: var(--muted2);
+    background: var(--surface2);
+  }
+
+  .option-item input[type="radio"],
+  .option-item input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .option-item.selected {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .option-item span {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  /* ── SCALE ── */
+  .scale-wrap { margin-top: 6px; }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .scale-wrap input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .scale-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .scale-val-display {
+    text-align: center;
+    margin-top: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* ── SUBMIT ── */
+  .submit-section {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+  }
+
+  .submit-section p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .btn-submit {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn-submit:hover { opacity: 0.9; }
+  .btn-submit:active { transform: scale(0.99); }
+  .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── SUCCESS STATE ── */
+  #success-screen {
+    display: none;
+    text-align: center;
+    padding: 80px 24px;
+  }
+
+  .success-icon {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: var(--accent-dim);
+    border: 2px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 32px;
+  }
+
+  #success-screen h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  #success-screen p {
+    color: var(--muted);
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* ── ERROR ── */
+  .error-msg {
+    display: none;
+    background: rgba(255,90,90,0.1);
+    border: 1px solid rgba(255,90,90,0.3);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--danger);
+    margin-top: 12px;
+  }
+
+  /* ── SPINNER ── */
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid rgba(0,0,0,0.2);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── DIVIDER ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 520px) {
+    .two-col { grid-template-columns: 1fr; }
+    #admin-panel { padding: 8px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ADMIN BAR -->
+<div id="admin-panel">
+  <label>⚡ Webhook Make</label>
+  <input type="text" id="webhook-input" placeholder="https://hook.eu1.make.com/xxxxx" />
+  <button id="save-webhook">Enregistrer</button>
+  <span id="webhook-status">Non configuré</span>
+</div>
+
+<!-- PAGE -->
+<div class="page-wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag"><span class="dot"></span> Scale Session</div>
+    <h1>Avant notre call,<br /><em>dis-moi tout.</em></h1>
+    <p>Ce questionnaire me permet de préparer un plan d'action ultra-personnalisé. 10 à 15 minutes, et on gagne 1h de call.</p>
+    <div class="hero-meta">
+      <span class="meta-chip">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        ~12 minutes
+      </span>
+      <span class="meta-chip">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Réponses confidentielles
+      </span>
+      <span class="meta-chip">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Envoi automatique
+      </span>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-bar-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-label">
+      <span id="progress-label-left">Progression</span>
+      <span id="progress-label-right">0%</span>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <form id="main-form" novalidate>
+
+    <!-- 1. IDENTITÉ -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">1</div>
+        <div class="section-title">Ton identité</div>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label>Prénom & nom *</label>
+          <input type="text" name="nom" placeholder="Lucas Martin" required />
+        </div>
+        <div class="field">
+          <label>Email *</label>
+          <input type="email" name="email" placeholder="lucas@studio.com" required />
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label>Nom de ton studio / activité</label>
+          <input type="text" name="studio" placeholder="Studio Lucas" />
+        </div>
+        <div class="field">
+          <label>Ancienneté dans l'activité</label>
+          <input type="text" name="anciennete" placeholder="ex. 2 ans" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. STRUCTURE -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">2</div>
+        <div class="section-title">Ta structure</div>
+      </div>
+      <div class="field">
+        <label>Tu travailles comment ?</label>
+        <div class="options-grid" data-type="radio" data-name="structure">
+          <label class="option-item"><input type="radio" name="structure" value="Seul(e)" /><span>Seul(e)</span></label>
+          <label class="option-item"><input type="radio" name="structure" value="Avec des freelances ponctuels" /><span>Avec des freelances ponctuels</span></label>
+          <label class="option-item"><input type="radio" name="structure" value="Avec une équipe fixe" /><span>Avec une équipe fixe</span></label>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="field">
+          <label>Nombre de clients actifs</label>
+          <input type="number" name="clients_actifs" placeholder="ex. 8" min="0" />
+        </div>
+        <div class="field">
+          <label>CA mensuel approximatif</label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="options-grid" data-type="radio" data-name="ca">
+          <label class="option-item"><input type="radio" name="ca" value="Moins de 2 000€/mois" /><span>Moins de 2 000€/mois</span></label>
+          <label class="option-item"><input type="radio" name="ca" value="2 000€ – 5 000€/mois" /><span>2 000€ – 5 000€/mois</span></label>
+          <label class="option-item"><input type="radio" name="ca" value="5 000€ – 10 000€/mois" /><span>5 000€ – 10 000€/mois</span></label>
+          <label class="option-item"><input type="radio" name="ca" value="Plus de 10 000€/mois" /><span>Plus de 10 000€/mois</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. OFFRE ACTUELLE -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">3</div>
+        <div class="section-title">Ton offre actuelle</div>
+      </div>
+      <div class="field">
+        <label>Tu proposes quoi exactement en ce moment ?</label>
+        <p class="hint">Refonte de profil LinkedIn, landing page, gestion de compte… décris ce que tu vends aujourd'hui.</p>
+        <textarea name="offre_actuelle" placeholder="ex. Refonte de profil LinkedIn + landing page en upsell, forfaits à partir de 300€..."></textarea>
+      </div>
+      <div class="field">
+        <label>Ton prix moyen par client / mission</label>
+        <input type="text" name="prix_moyen" placeholder="ex. 350€ la refonte, 150€/mois le suivi" />
+      </div>
+      <div class="field">
+        <label>Tes clients restent combien de temps ?</label>
+        <div class="options-grid" data-type="radio" data-name="retention">
+          <label class="option-item"><input type="radio" name="retention" value="One-shot uniquement" /><span>One-shot uniquement</span></label>
+          <label class="option-item"><input type="radio" name="retention" value="1 à 3 mois" /><span>1 à 3 mois</span></label>
+          <label class="option-item"><input type="radio" name="retention" value="3 à 6 mois" /><span>3 à 6 mois</span></label>
+          <label class="option-item"><input type="radio" name="retention" value="Plus de 6 mois" /><span>Plus de 6 mois</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Tu as des offres packagées claires ?</label>
+        <div class="options-grid" data-type="radio" data-name="offres_packagees">
+          <label class="option-item"><input type="radio" name="offres_packagees" value="Non, chaque devis est sur-mesure" /><span>Non, chaque devis est sur-mesure</span></label>
+          <label class="option-item"><input type="radio" name="offres_packagees" value="Partiellement" /><span>Partiellement</span></label>
+          <label class="option-item"><input type="radio" name="offres_packagees" value="Oui, offres claires et packagées" /><span>Oui, offres claires et packagées</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. OUTILS & PROCESS -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">4</div>
+        <div class="section-title">Outils & process</div>
+      </div>
+      <div class="field">
+        <label>Outils que tu utilises au quotidien</label>
+        <p class="hint">Sélectionne tout ce qui s'applique</p>
+        <div class="options-grid" data-type="checkbox" data-name="outils">
+          <label class="option-item"><input type="checkbox" name="outils" value="WhatsApp" /><span>WhatsApp</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Gmail / Mail" /><span>Gmail / Mail</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Google Drive" /><span>Google Drive</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Notion" /><span>Notion</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Slack" /><span>Slack</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Trello / Asana / Monday" /><span>Trello / Asana / Monday</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="Canva / Figma" /><span>Canva / Figma</span></label>
+          <label class="option-item"><input type="checkbox" name="outils" value="WeTransfer" /><span>WeTransfer</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Comment tu communiques avec tes clients ?</label>
+        <textarea name="comclient" placeholder="ex. WhatsApp pour l'urgence, mail pour les briefs et livrables..."></textarea>
+      </div>
+      <div class="field">
+        <label>Comment tu gères tes devis et factures ?</label>
+        <div class="options-grid" data-type="radio" data-name="facturation">
+          <label class="option-item"><input type="radio" name="facturation" value="À la main (Word, Google Docs…)" /><span>À la main (Word, Google Docs…)</span></label>
+          <label class="option-item"><input type="radio" name="facturation" value="Logiciel dédié" /><span>Logiciel dédié (Freework, Pennylane…)</span></label>
+          <label class="option-item"><input type="radio" name="facturation" value="Mon comptable" /><span>Mon comptable s'en charge</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Sur 10, tu te sens organisé(e) dans ton activité ?</label>
+        <div class="scale-wrap">
+          <div class="scale-labels"><span>Pas du tout</span><span>Très organisé</span></div>
+          <input type="range" min="1" max="10" value="5" name="orga_score" id="sl-orga" oninput="document.getElementById('val-orga').textContent=this.value; updateProgress();" />
+          <div class="scale-val-display" id="val-orga">5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. DOULEURS -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">5</div>
+        <div class="section-title">Tes douleurs</div>
+      </div>
+      <div class="field">
+        <label>Où tu perds le plus de temps chaque semaine ?</label>
+        <textarea name="perte_temps" placeholder="ex. Relances clients, allers-retours sur les corrections, chercher des fichiers..."></textarea>
+      </div>
+      <div class="field">
+        <label>Qu'est-ce qui te prend de l'énergie mentale inutilement ?</label>
+        <textarea name="energie_mentale" placeholder="ex. Jongler entre WhatsApp, Drive et mail pour chaque client..."></textarea>
+      </div>
+      <div class="field">
+        <label>Quelle tâche tu repousses toujours à plus tard ?</label>
+        <textarea name="taches_repoussees" placeholder="ex. Prospecter, formaliser mes offres, relancer les impayés..."></textarea>
+      </div>
+    </div>
+
+    <!-- 6. OBJECTIFS -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">6</div>
+        <div class="section-title">Tes objectifs</div>
+      </div>
+      <div class="field">
+        <label>Où tu veux être dans 6 mois ?</label>
+        <textarea name="objectif_6m" placeholder="ex. 15 clients récurrents, déléguer l'admin, atteindre 8k/mois..."></textarea>
+      </div>
+      <div class="field">
+        <label>Et dans 2-3 ans ? <span style="color:var(--accent)">(ton grand projet)</span></label>
+        <p class="hint">Tu vises une agence LinkedIn complète — dis-moi tout : services, équipe, positionnement visé.</p>
+        <textarea name="objectif_3a" style="min-height: 100px;" placeholder="ex. Agence LinkedIn full-service avec 3 personnes, gérer la stratégie + contenu + croissance pour des dirigeants et PME..."></textarea>
+      </div>
+      <div class="field">
+        <label>Quel est le frein principal qui t'en empêche aujourd'hui ?</label>
+        <textarea name="frein_principal" placeholder="ex. Pas assez de temps, pas les bons process, pas assez de clients..."></textarea>
+      </div>
+      <div class="field">
+        <label>Tu veux scaler comment ?</label>
+        <div class="options-grid" data-type="radio" data-name="strategie_scale">
+          <label class="option-item"><input type="radio" name="strategie_scale" value="En volume (plus de clients)" /><span>En volume (plus de clients)</span></label>
+          <label class="option-item"><input type="radio" name="strategie_scale" value="En montant les prix" /><span>En montant les prix (moins de clients, plus de valeur)</span></label>
+          <label class="option-item"><input type="radio" name="strategie_scale" value="En construisant une équipe / agence" /><span>En construisant une équipe / agence</span></label>
+          <label class="option-item"><input type="radio" name="strategie_scale" value="Les trois à la fois" /><span>Les trois à la fois</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. RECRUTEMENT & DÉLÉGATION -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-num">7</div>
+        <div class="section-title">Recrutement & délégation</div>
+      </div>
+      <div class="field">
+        <label>Tu as déjà essayé de déléguer ? Comment ça s'est passé ?</label>
+        <textarea name="experience_delegation" placeholder="ex. J'ai eu un stagiaire, mais j'ai passé plus de temps à expliquer qu'à gagner du temps..."></textarea>
+      </div>
+      <div class="field">
+        <label>Quelles tâches tu aimerais déléguer en premier ?</label>
+        <textarea name="taches_a_deleguer" placeholder="ex. L'admin, les retouches graphiques basiques, la prospection..."></textarea>
+      </div>
+      <div class="field">
+        <label>Budget prévu pour recruter ou externaliser</label>
+        <div class="options-grid" data-type="radio" data-name="budget_recrutement">
+          <label class="option-item"><input type="radio" name="budget_recrutement" value="Pas encore" /><span>Pas encore de budget prévu</span></label>
+          <label class="option-item"><input type="radio" name="budget_recrutement" value="Moins de 500€/mois" /><span>Moins de 500€/mois</span></label>
+          <label class="option-item"><input type="radio" name="budget_recrutement" value="500€ – 1 500€/mois" /><span>500€ – 1 500€/mois</span></label>
+          <label class="option-item"><input type="radio" name="budget_recrutement" value="Plus de 1 500€/mois" /><span>Plus de 1 500€/mois</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Sur 10, tu es prêt(e) à changer tes habitudes de travail ?</label>
+        <div class="scale-wrap">
+          <div class="scale-labels"><span>Pas du tout</span><span>Complètement</span></div>
+          <input type="range" min="1" max="10" value="7" name="readiness_score" id="sl-change" oninput="document.getElementById('val-change').textContent=this.value; updateProgress();" />
+          <div class="scale-val-display" id="val-change">7</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Autre chose d'important à savoir avant le call ?</label>
+        <textarea name="infos_complementaires" placeholder="ex. Je suis en train de pivoter, j'ai un associé potentiel, je veux quitter un emploi salarié..."></textarea>
+      </div>
+    </div>
+
+    <!-- SUBMIT -->
+    <div class="submit-section">
+      <p>En envoyant ce formulaire, tes réponses me parviennent directement. Je prépare ensuite le plan d'action avant notre call.</p>
+      <button type="submit" class="btn-submit" id="submit-btn">
+        <span id="btn-text">Envoyer mes réponses</span>
+        <div class="spinner" id="btn-spinner"></div>
+        <svg id="btn-icon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <div class="error-msg" id="error-msg">
+        ⚠️ Webhook non configuré ou erreur d'envoi. Vérifie l'URL dans la barre en haut et réessaie.
+      </div>
+    </div>
+
+  </form>
+
+  <!-- SUCCESS -->
+  <div id="success-screen">
+    <div class="success-icon">✓</div>
+    <h2>Réponses envoyées !</h2>
+    <p>Je reçois tout de mon côté. Je prépare ton plan d'action et on se retrouve au call. À très vite 🚀</p>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<script>
+  // ── WEBHOOK CONFIG ──
+  const STORAGE_KEY = 'scale_webhook_url';
+  const webhookInput = document.getElementById('webhook-input');
+  const webhookStatus = document.getElementById('webhook-status');
+  const saveBtn = document.getElementById('save-webhook');
+
+  function loadWebhook() {
+    const saved = localStorage.getItem(STORAGE_KEY) || '';
+    webhookInput.value = saved;
+    updateWebhookStatus(saved);
+  }
+
+  function updateWebhookStatus(url) {
+    if (url && url.startsWith('http')) {
+      webhookStatus.textContent = '✓ Configuré';
+      webhookStatus.className = 'ok';
+    } else {
+      webhookStatus.textContent = 'Non configuré';
+      webhookStatus.className = '';
+    }
+  }
+
+  saveBtn.addEventListener('click', () => {
+    const url = webhookInput.value.trim();
+    localStorage.setItem(STORAGE_KEY, url);
+    updateWebhookStatus(url);
+    saveBtn.textContent = '✓ Enregistré';
+    setTimeout(() => { saveBtn.textContent = 'Enregistrer'; }, 2000);
+  });
+
+  loadWebhook();
+
+  // ── OPTION ITEMS (radio + checkbox highlight) ──
+  document.querySelectorAll('.option-item input').forEach(input => {
+    input.addEventListener('change', () => {
+      const name = input.name;
+      if (input.type === 'radio') {
+        document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+          r.closest('.option-item').classList.toggle('selected', r.checked);
+        });
+      } else {
+        input.closest('.option-item').classList.toggle('selected', input.checked);
+      }
+      updateProgress();
+    });
+  });
+
+  // ── PROGRESS ──
+  function updateProgress() {
+    const form = document.getElementById('main-form');
+    const inputs = form.querySelectorAll('input[type="text"], input[type="email"], input[type="number"], textarea');
+    const radios = [...new Set([...form.querySelectorAll('input[type="radio"]')].map(r => r.name))];
+    const checkboxGroups = [...new Set([...form.querySelectorAll('input[type="checkbox"]')].map(c => c.name))];
+
+    let total = inputs.length + radios.length + checkboxGroups.length;
+    let filled = 0;
+
+    inputs.forEach(inp => { if (inp.value.trim()) filled++; });
+    radios.forEach(name => { if (form.querySelector(`input[name="${name}"]:checked`)) filled++; });
+    checkboxGroups.forEach(name => { if (form.querySelector(`input[name="${name}"]:checked`)) filled++; });
+
+    const pct = Math.round((filled / total) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label-right').textContent = pct + '%';
+  }
+
+  document.querySelectorAll('#main-form input[type="text"], #main-form input[type="email"], #main-form input[type="number"], #main-form textarea')
+    .forEach(el => el.addEventListener('input', updateProgress));
+
+  // ── FORM SUBMIT ──
+  document.getElementById('main-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const webhookUrl = localStorage.getItem(STORAGE_KEY) || '';
+    const errorEl = document.getElementById('error-msg');
+    errorEl.style.display = 'none';
+
+    if (!webhookUrl || !webhookUrl.startsWith('http')) {
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    // Collect data
+    const form = e.target;
+    const data = { submitted_at: new Date().toISOString() };
+
+    // Text / number / email / textarea
+    form.querySelectorAll('input[type="text"], input[type="email"], input[type="number"], textarea').forEach(inp => {
+      if (inp.name) data[inp.name] = inp.value.trim();
+    });
+
+    // Ranges
+    form.querySelectorAll('input[type="range"]').forEach(inp => {
+      if (inp.name) data[inp.name] = inp.value;
+    });
+
+    // Radios
+    const radioNames = [...new Set([...form.querySelectorAll('input[type="radio"]')].map(r => r.name))];
+    radioNames.forEach(name => {
+      const checked = form.querySelector(`input[name="${name}"]:checked`);
+      data[name] = checked ? checked.value : '';
+    });
+
+    // Checkboxes
+    const checkNames = [...new Set([...form.querySelectorAll('input[type="checkbox"]')].map(c => c.name))];
+    checkNames.forEach(name => {
+      const checked = [...form.querySelectorAll(`input[name="${name}"]:checked`)].map(c => c.value);
+      data[name] = checked.join(', ');
+    });
+
+    // UI: loading state
+    const btn = document.getElementById('submit-btn');
+    document.getElementById('btn-text').textContent = 'Envoi en cours…';
+    document.getElementById('btn-spinner').style.display = 'block';
+    document.getElementById('btn-icon').style.display = 'none';
+    btn.disabled = true;
+
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        mode: 'no-cors'
+      });
+
+      // Success
+      document.getElementById('main-form').style.display = 'none';
+      document.querySelector('.hero').style.display = 'none';
+      document.querySelector('.progress-bar-wrap').style.display = 'none';
+      document.getElementById('success-screen').style.display = 'block';
+
+    } catch (err) {
+      errorEl.style.display = 'block';
+      document.getElementById('btn-text').textContent = 'Envoyer mes réponses';
+      document.getElementById('btn-spinner').style.display = 'none';
+      document.getElementById('btn-icon').style.display = 'block';
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
